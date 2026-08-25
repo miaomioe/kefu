@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>起航客服后台</title>
+<style>
+:root{--bg:#ededed;--header:#2e2e30;--green:#07c160;--red:#fa5151;--wx:#ededed;}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;}
+body{background:#ececec;height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+
+.header{background:var(--header);color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;min-height:52px;}
+.header .title{font-size:17px;font-weight:500;flex:1;text-align:center;}
+.header .side{width:44px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;color:#fff;position:relative;}
+.header.nav{background:#f7f7f7;color:#333;border-bottom:1px solid #ddd;}
+.header.nav .title{color:#111;font-weight:600;}
+.header.nav .side{color:#333;}
+
+/* 登录 */
+#loginScreen{display:none;flex-direction:column;flex:1;background:#fff;align-items:center;justify-content:center;}
+#loginScreen.show{display:flex;}
+#loginScreen .logo{width:64px;height:64px;border-radius:14px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;margin-bottom:18px;}
+#loginScreen h2{color:#333;margin-bottom:26px;font-size:20px;}
+#loginScreen input{width:240px;padding:12px;border:1px solid #ddd;border-radius:8px;font-size:15px;text-align:center;outline:none;margin-bottom:16px;}
+#loginScreen button{width:240px;padding:12px;background:var(--green);color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;}
+.err{color:var(--red);font-size:13px;margin-top:8px;min-height:18px;}
+
+/* 主界面 */
+#mainScreen{display:none;flex-direction:column;flex:1;}
+#mainScreen.show{display:flex;}
+
+/* tab栏 */
+.tabbar{display:flex;background:#f7f7f7;border-top:1px solid #e0e0e0;flex-shrink:0;}
+.tabbar .tab{flex:1;text-align:center;padding:11px 0;font-size:14px;color:#888;cursor:pointer;position:relative;}
+.tabbar .tab.on{color:var(--green);font-weight:600;}
+.tabbar .tab .dot{position:absolute;right:26%;top:6px;background:var(--red);color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;}
+
+/* 列表 */
+.list-body{flex:1;overflow-y:auto;background:#fff;}
+.customer{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer;}
+.customer:active{background:#f5f5f5;}
+.customer .avatar{width:46px;height:46px;border-radius:10px;background:#07c160;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden;font-weight:600;}
+.customer .avatar img{width:100%;height:100%;object-fit:cover;}
+.customer .avatar.init{background:#d0e8ff;color:#2f5fbf;}
+.customer .info{flex:1;margin-left:12px;min-width:0;}
+.customer .info .name{font-size:16px;color:#111;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.customer .info .last{font-size:13px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;}
+.customer .right{text-align:right;margin-left:8px;flex-shrink:0;}
+.customer .right .time{font-size:12px;color:#bbb;display:block;margin-bottom:4px;}
+.badge{background:var(--red);color:#fff;border-radius:10px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;font-size:12px;}
+
+/* 会话 */
+#chatScreen{display:none;flex-direction:column;flex:1;background:var(--wx);}
+#chatScreen.show{display:flex;}
+.chat-body{flex:1;overflow-y:auto;padding:14px 12px;}
+.msg{display:flex;margin-bottom:16px;align-items:flex-start;}
+.msg.mine{flex-direction:row-reverse;}
+.chat-avatar{width:38px;height:38px;border-radius:8px;flex-shrink:0;background:#d0e8ff;color:#2f5fbf;display:flex;align-items:center;justify-content:center;font-size:17px;overflow:hidden;font-weight:600;}
+.msg.mine .chat-avatar{background:var(--green);color:#fff;}
+.chat-avatar img{width:100%;height:100%;object-fit:cover;}
+.bubble{max-width:68%;margin:0 8px;display:flex;flex-direction:column;}
+.bubble .text{background:#fff;padding:10px 12px;border-radius:8px;font-size:15px;line-height:1.5;color:#111;word-break:break-word;}
+.msg.mine .bubble .text{background:#95ec69;}
+.chat-foot{flex-shrink:0;background:#f7f7f7;border-top:1px solid #ddd;padding:8px 10px;display:flex;align-items:flex-end;gap:8px;}
+.chat-foot input{flex:1;background:#fff;border:none;border-radius:6px;padding:11px 12px;font-size:15px;outline:none;}
+.chat-foot .send-btn{background:var(--green);color:#fff;border:none;border-radius:6px;padding:11px 22px;font-size:15px;cursor:pointer;flex-shrink:0;}
+.empty{text-align:center;color:#888;padding:60px 16px;font-size:14px;line-height:1.8;}
+
+/* 三级菜单 */
+.menu-wrap{display:none;position:absolute;right:6px;top:50px;background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.18);min-width:170px;z-index:50;overflow:hidden;}
+.menu-wrap.show{display:block;}
+.menu-wrap a{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;font-size:15px;color:#333;text-decoration:none;border-bottom:1px solid #f0f0f0;background:#fff;}
+.menu-wrap a:last-child{border-bottom:none;}
+.menu-wrap a:active{background:#f5f5f5;}
+.menu-wrap a.red{color:var(--red);}
+
+/* 弹窗 */
+.modal-mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center;}
+.modal-mask.show{display:flex;}
+.modal{background:#fff;border-radius:10px;width:85%;max-width:320px;overflow:hidden;max-height:80vh;display:flex;flex-direction:column;}
+.modal .modal-title{padding:16px 16px 8px;font-size:16px;color:#111;text-align:center;font-weight:600;}
+.modal .modal-body{padding:14px 16px 20px;font-size:14px;color:#555;overflow-y:auto;}
+.modal .modal-body input{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-top:10px;font-size:15px;outline:none;}
+.modal .modal-body .field{text-align:left;margin-bottom:12px;}
+.modal .modal-body .field label{font-size:13px;color:#888;display:block;margin-bottom:5px;}
+.modal .modal-btns{display:flex;border-top:1px solid #eee;flex-shrink:0;}
+.modal .modal-btns button{flex:1;padding:13px;border:none;background:#fff;font-size:16px;cursor:pointer;border-left:1px solid #eee;}
+.modal .modal-btns button:first-child{border-left:none;}
+.modal .modal-btns button.cancel{color:#888;}
+.modal .modal-btns button.confirm{color:var(--green);font-weight:600;}
+.modal .modal-btns button.danger{color:var(--red);font-weight:600;}
+#toast{position:fixed;top:20%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:200;display:none;white-space:nowrap;}
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginScreen" class="show">
+  <div class="logo"><img id="loginLogoImg" style="width:100%;height:100%;object-fit:cover;display:none;"></div>
+  <h2 id="loginLogoText">起航</h2>
+  <input type="password" id="loginPwd" placeholder="输入管理密码">
+  <button id="loginBtn">进入后台</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<!-- 主界面 -->
+<div id="mainScreen">
+  <div class="header">
+    <div class="side"></div>
+    <div class="title">起航客服</div>
+    <div class="side menu-dots" id="adminMenuBtn">☰</div>
+    <div class="menu-wrap" id="adminMenu">
+      <a href="#" id="menuPersonal">个人信息 <span>&gt;</span></a>
+      <a href="#" id="menuLoginInfo">登录信息 <span>&gt;</span></a>
+      <a href="#" id="menuData">聊天数据管理 <span>&gt;</span></a>
+      <a href="#" id="menuExport">导出对话 <span>&gt;</span></a>
+      <a href="#" id="menuClear" class="red">清空对话 <span>&gt;</span></a>
+      <a href="#" id="menuLogout" class="red">退出登录 <span>&gt;</span></a>
+    </div>
+  </div>
+  <div id="adminBody" class="list-body"></div>
+  <div class="tabbar">
+    <div class="tab on" id="tabMsg">会话 <span class="dot" id="tabMsgDot" style="display:none"></span></div>
+    <div class="tab" id="tabStatus">数据统计</div>
+  </div>
+</div>
+
+<!-- 会话 -->
+<div id="chatScreen">
+  <div class="header nav">
+    <div class="side" id="chatBack">‹</div>
+    <div class="title" id="chatTitle">会话</div>
+    <div class="side" id="chatMenuBtn">⋯</div>
+    <div class="menu-wrap" id="chatMenu">
+      <a href="#" id="chatRename">重命名对话 <span>&gt;</span></a>
+      <a href="#" id="chatBlock" class="red">拉黑此客户 <span>&gt;</span></a>
+    </div>
+  </div>
+  <div id="chatBody" class="chat-body"></div>
+  <div class="chat-foot">
+    <input id="chatInput" placeholder="输入回复..." autocomplete="off">
+    <button class="send-btn" id="sendBtn">发送</button>
+  </div>
+</div>
+
+<!-- 弹窗：个人信息 -->
+<div class="modal-mask" id="modalPersonal">
+  <div class="modal">
+    <div class="modal-title">个人信息</div>
+    <div class="modal-body">
+      <div class="field"><label>客服名称</label><input id="infoName" placeholder="客服名称"></div>
+      <div class="field"><label>头像</label><input id="infoAvatar" placeholder="粘贴头像图片链接 或 手机选择"></div>
+      <input type="file" id="infoAvatarFile" accept="image/*" style="display:none">
+      <button class="send-btn" id="infoAvatarBtn" style="width:100%;margin-top:8px;">上传本地图片当头像</button>
+    </div>
+    <div class="modal-btns"><button class="cancel" data-close="modalPersonal">取消</button><button class="confirm" id="infoSave">保存</button></div>
+  </div>
+</div>
+<!-- 弹窗：登录信息 -->
+<div class="modal-mask" id="modalLoginInfo">
+  <div class="modal">
+    <div class="modal-title">登录信息</div>
+    <div class="modal-body" id="loginInfoBody"></div>
+    <div class="modal-btns"><button class="cancel" data-close="modalLoginInfo">知道了</button></div>
+  </div>
+</div>
+<!-- 弹窗：聊天数据管理 -->
+<div class="modal-mask" id="modalData">
+  <div class="modal">
+    <div class="modal-title">聊天数据管理</div>
+    <div class="modal-body" id="dataBody"></div>
+    <div class="modal-btns"><button class="cancel" data-close="modalData">关闭</button></div>
+  </div>
+</div>
+<!-- 弹窗：重命名 -->
+<div class="modal-mask" id="modalRename">
+  <div class="modal">
+    <div class="modal-title">重命名对话</div>
+    <div class="modal-body"><input id="renameInput" placeholder="给这个会话起个名字"></div>
+    <div class="modal-btns"><button class="cancel" data-close="modalRename">取消</button><button class="confirm" id="renameSave">保存</button></div>
+  </div>
+</div>
+<!-- 弹窗：导出 -->
+<div class="modal-mask" id="modalExport">
+  <div class="modal">
+    <div class="modal-title">导出对话</div>
+    <div class="modal-body">选择导出格式</div>
+    <div class="modal-btns"><button class="cancel" data-close="modalExport">取消</button><button class="confirm" id="exportTxt">文本</button></div>
+    <div class="modal-btns"><button class="confirm" id="exportCsv">CSV表格</button></div>
+  </div>
+</div>
+<!-- 弹窗：清空 -->
+<div class="modal-mask" id="modalClear">
+  <div class="modal">
+    <div class="modal-title">清空所有对话</div>
+    <div class="modal-body">只清空客服端本地记录，客户那边不受影响。不可恢复，建议先导出。</div>
+    <div class="modal-btns"><button class="cancel" data-close="modalClear">取消</button><button class="confirm danger" id="clearConfirm">确认清空</button></div>
+  </div>
+</div>
+<!-- 弹窗：拉黑确认 -->
+<div class="modal-mask" id="modalBlock">
+  <div class="modal">
+    <div class="modal-title">拉黑该客户</div>
+    <div class="modal-body">拉黑后，此客户同一设备将无法再进入网站发送消息。</div>
+    <div class="modal-btns"><button class="cancel" data-close="modalBlock">取消</button><button class="confirm danger" id="blockConfirm">确认拉黑</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const toast=msg=>{const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200);};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+const p=n=>String(n).padStart(2,'0');
+const fmtT=t=>{const d=new Date(t);return p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())};
+const fmtFull=t=>{const d=new Date(t);return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
+const escapeHtml=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"'}[ch]));
+
+const CONF={
+  adminPassword:'zy110520',       // 登录密码
+  kefuName:'起航客服',kefuAvatar:'',
+  localKey:'kefu_hx_l'           // 本地存储标识
+};
+
+// 登录记录 + 未读配置
+function loginRecord(){return store.get('kefu_hx_loginlog',[])}
+function saveLogin(ok){
+  const log=loginRecord();
+  log.push({ok,t:Date.now(),ua:navigator.userAgent});
+  if(log.length>30)log.shift();
+  store.set('kefu_hx_loginlog',log);
+}
+
+let authed=false,currentId=null,currentTab='msg';
+
+function showLogin(){
+  $('#mainScreen').classList.remove('show');
+  $('#chatScreen').classList.remove('show');
+  $('#loginScreen').classList.add('show');$('#loginPwd').focus();
+  const el=$('#loginLogoImg');const te=$('#loginLogoText');
+  if(CONF.kefuAvatar){el.src=CONF.kefuAvatar;el.style.display='block';te.style.display='none';}else{el.style.display='none';te.style.display='block';}
+}
+function showMain(){
+  $('#loginScreen').classList.remove('show');$('#chatScreen').classList.remove('show');
+  $('#mainScreen').classList.add('show');renderMain();
+}
+function renderMain(){
+  if(currentTab==='status'){renderStatus();return;}
+  renderAdmin();
+}
+
+$('#loginBtn').onclick=()=>{
+  if($('#loginPwd').value===CONF.adminPassword){
+    authed=true;$('#loginErr').textContent='';$('#loginPwd').value='';saveLogin(true);showMain();
+  }else{$('#loginErr').textContent='密码错误';saveLogin(false);}
+};
+$('#loginPwd').addEventListener('keydown',e=>{if(e.key==='Enter')$('#loginBtn').onclick()});
+
+/* ---- 客户列表 ---- */
+function renderAdmin(){
+  const C=store.get(CONF.localKey+'.convos',{});
+  const list=Object.values(C).sort((a,b)=>{const la=a.msgs[a.msgs.length-1].t,lb=b.msgs[b.msgs.length-1].t;return lb-la;});
+  const body=$('#adminBody');body.innerHTML='';
+  $('#tabMsgDot').style.display='none';
+  let totalUnread=0;
+  list.forEach(c=>totalUnread+=c.unread||0);
+  if(totalUnread>0){$('#tabMsgDot').textContent=totalUnread>99?'99+':totalUnread;$('#tabMsgDot').style.display='flex';}
+  if(list.length===0){body.innerHTML='<div class="empty">暂无客户对话<br>客户打开网页后会自动出现在这里</div>';return;}
+  list.forEach(c=>{
+    const last=c.msgs[c.msgs.length-1];
+    const unread=c.unread||0;
+    const row=document.createElement('div');row.className='customer';
+    row.innerHTML='<div class="avatar">'+(c.name?escapeHtml(c.name[0]):'客')+'</div>'+
+      '<div class="info"><div class="name">'+escapeHtml(c.name||'游客')+'</div>'+
+      '<div class="last">'+escapeHtml(last?last.text:'')+'</div></div>'+
+      '<div class="right"><span class="time">'+fmtT(c.createdAt)+'</span>'+(unread>0?'<span class="badge">'+(unread>99?'99+':unread)+'</span>':'')+'</div>';
+    row.onclick=()=>openChat(c.id);
+    body.appendChild(row);
+  });
+}
+
+/* ---- 会话 ---- */
+function openChat(cid){
+  currentId=cid;
+  const C=store.get(CONF.localKey+'.convos',{});
+  if(C[cid]){C[cid].unread=0;store.set(CONF.localKey+'.convos',C);}
+  $('#chatTitle').textContent=C[cid]?(C[cid].name||'游客'):'会话';
+  $('#chatScreen').classList.add('show');$('#mainScreen').classList.remove('show');
+  renderChat();
+}
+function renderChat(){
+  const C=store.get(CONF.localKey+'.convos',{});
+  const c=C[currentId];
+  const body=$('#chatBody');body.innerHTML='';
+  if(!c){body.innerHTML='<div class="empty">无对话</div>';return;}
+  c.msgs.forEach(m=>{
+    const isMine=m.from==='kefu';
+    const row=document.createElement('div');row.className='msg'+(isMine?' mine':'');
+    const av=document.createElement('div');av.className='chat-avatar';
+    if(isMine){ if(CONF.kefuAvatar)av.innerHTML='<img src="'+CONF.kefuAvatar+'">';else av.textContent=CONF.kefuName[0]; }
+    else av.textContent=(c.name||'客')[0];
+    const b=document.createElement('div');b.className='bubble';
+    const txt=document.createElement('div');txt.className='text';txt.textContent=m.text;
+    const time=document.createElement('div');time.style.cssText='font-size:11px;color:#b0b0b0;margin-top:4px;text-align:'+(isMine?'right':'left');
+    time.textContent=fmtT(m.t);
+    b.appendChild(txt);b.appendChild(time);
+    row.appendChild(av);row.appendChild(b);
+    body.appendChild(row);
+  });
+  body.scrollTop=body.scrollHeight;
+}
+$('#chatBack').onclick=()=>{currentId=null;$('#chatScreen').classList.remove('show');showMain();};
+$('#chatMenuBtn').onclick=e=>{e.stopPropagation();$('#chatMenu').classList.toggle('show')};
+document.addEventListener('click',e=>{if(!e.target.closest('.menu-dots')&&!e.target.closest('#chatMenuBtn')){$('#adminMenu').classList.remove('show');$('#chatMenu').classList.remove('show');}});
+$('#sendBtn').onclick=()=>{
+  const input=$('#chatInput');const text=input.value.trim();
+  if(!text||!currentId)return;
+  const C=store.get(CONF.localKey+'.convos',{});
+  const c=C[currentId];
+  if(c){c.msgs.push({from:'kefu',text,t:Date.now()});store.set(CONF.localKey+'.convos',C);}
+  input.value='';renderChat();
+};
+$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('#sendBtn').onclick()});
+
+/* ---- 顶部菜单 ---- */
+$('#adminMenuBtn').onclick=e=>{e.stopPropagation();$('#adminMenu').classList.toggle('show')};
+$('#menuLogout').onclick=e=>{e.preventDefault();$('#adminMenu').classList.remove('show');authed=false;showLogin();toast('已退出登录');};
+
+// 个人信息
+$('#menuPersonal').onclick=e=>{e.preventDefault();$('#adminMenu').classList.remove('show');$('#infoName').value=CONF.kefuName;$('#infoAvatar').value=CONF.kefuAvatar;$('#modalPersonal').classList.add('show')};
+$('#infoSave').onclick=()=>{
+  CONF.kefuName=$('#infoName').value.trim()||'起航客服';
+  CONF.kefuAvatar=$('#infoAvatar').value.trim();
+  store.set('kefu_hx_conf',{kefuName:CONF.kefuName,kefuAvatar:CONF.kefuAvatar});
+  closeModal('modalPersonal');toast('已保存');
+};
+$('#infoAvatarBtn').onclick=()=>$('#infoAvatarFile').click();
+$('#infoAvatarFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{const data=r.result;try{localStorage.setItem('kefu_hx_avatar_data',data);CONF.kefuAvatar='kefu_data_avatar';toast('头像已设置');}catch(err){toast('图片太大，建议压缩');}};
+  r.readAsDataURL(f);
+};
+
+// 登录信息
+$('#menuLoginInfo').onclick=e=>{e.preventDefault();$('#adminMenu').classList.remove('show');renderLoginInfo();$('#modalLoginInfo').classList.add('show')};
+function renderLoginInfo(){
+  const log=loginRecord().slice().reverse().slice(0,10);
+  let html='<div class="field"><label>当前设备</label><div>'+escapeHtml(navigator.platform+' / '+detectOS())+'</div></div>';
+  html+='<div class="field"><label>客服名称</label><div>'+escapeHtml(CONF.kefuName)+'</div></div>';
+  html+='<div class="field"><label>最近登录记录</label></div>';
+  log.forEach(l=>{html+='<div style="text-align:left;font-size:13px;color:#666;padding:2px 0;border-bottom:1px solid #f5f5f5;">'+(l.ok?'✔ ':'✘ ')+fmtFull(l.t)+'</div>'});
+  $('#loginInfoBody').innerHTML=html||'暂无记录';
+}
+function detectOS(){
+  const u=navigator.userAgent;
+  if(/iPhone|iPad/.test(u))return'iOS';
+  if(/Android/.test(u))return'Android';
+  if(/Windows/.test(u))return'Windows';
+  return'其他';
+}
+
+// 聊天数据管理
+$('#menuData').onclick=e=>{e.preventDefault();$('#adminMenu').classList.remove('show');renderData();$('#modalData').classList.add('show')};
+function renderData(){
+  const C=store.get(CONF.localKey+'.convos',{});
+  let html='<div class="field"><label>已进入客户（'+Object.keys(C).length+' 个）</label></div>';
+  Object.values(C).forEach(c=>{
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f5f5f5;text-align:left;">'+
+      '<span style="font-size:14px;color:#333;">'+escapeHtml(c.name||'游客')+'</span>'+
+      '<button class="send-btn" style="padding:4px 10px;font-size:12px;" data-del="'+c.id+'">删除</button></div>';
+  });
+  $('#dataBody').innerHTML=html||'<div>暂无客户</div>';
+  $('#dataBody').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const C2=store.get(CONF.localKey+'.convos',{});delete C2[b.dataset.del];store.set(CONF.localKey+'.convos',C2);renderData();toast('已删除');});
+}
+
+// 导出
+$('#menuExport').onclick=e=>{e.preventDefault();$('#adminMenu').classList.remove('show');$('#modalExport').classList.add('show')};
+$('#exportTxt').onclick=()=>{exportTxt();closeModal('modalExport')};
+$('#exportCsv').onclick=()=>{exportCsv();closeModal('modalExport')};
+
+// 清空
+$('#menuClear').onclick=e=>{e.preventDefault();$('#adminMenu').classList.remove('show');$('#modalClear').classList.add('show')};
+$('#clearConfirm').onclick=()=>{store.set(CONF.localKey+'.convos',{});closeModal('modalClear');renderMain();toast('已清空（客户端不受影响）');};
+
+// 重命名 + 拉黑
+$('#chatRename').onclick=e=>{e.preventDefault();$('#chatMenu').classList.remove('show');const C=store.get(CONF.localKey+'.convos',{});$('#renameInput').value=C[currentId]?(C[currentId].name||''):'';$('#modalRename').classList.add('show')};
+$('#renameSave').onclick=()=>{const C=store.get(CONF.localKey+'.convos',{});if(C[currentId]){C[currentId].name=$('#renameInput').value.trim()||'游客';store.set(CONF.localKey+'.convos',C);}closeModal('modalRename');$('#chatTitle').textContent=C[currentId].name;toast('已重命名')};
+$('#chatBlock').onclick=e=>{e.preventDefault();$('#chatMenu').classList.remove('show');$('#modalBlock').classList.add('show')};
+$('#blockConfirm').onclick=()=>{
+  const C=store.get(CONF.localKey+'.convos',{});
+  if(C[currentId]){const bl=store.get('kefu_hx_blocked',[]);if(!bl.includes(C[currentId].deviceId)){bl.push(C[currentId].deviceId);store.set('kefu_hx_blocked',bl);}}
+  closeModal('modalBlock');toast('已拉黑该客户设备');currentId=null;$('#chatScreen').classList.remove('show');showMain();
+};
+
+/* ---- 数据统计tab ---- */
+$('#tabMsg').onclick=()=>{currentTab='msg';$('#tabMsg').classList.add('on');$('#tabStatus').classList.remove('on');renderAdmin();};
+$('#tabStatus').onclick=()=>{currentTab='status';$('#tabStatus').classList.add('on');$('#tabMsg').classList.remove('on');renderStatus();};
+function renderStatus(){
+  const C=store.get(CONF.localKey+'.convos',{});
+  const list=Object.values(C);
+  let totalMsg=0,totalUnread=0;
+  list.forEach(c=>{totalMsg+=c.msgs.length;totalUnread+=c.unread||0;});
+  $('#adminBody').innerHTML='<div class="empty" style="text-align:left;padding:24px 20px;">'+
+    '<div style="font-size:15px;color:#333;margin-bottom:14px;font-weight:600;">数据统计</div>'+
+    '<div style="margin-bottom:10px;">客户总数：<b style="color:var(--green)">'+list.length+'</b></div>'+
+    '<div style="margin-bottom:10px;">累计消息：<b style="color:var(--green)">'+totalMsg+'</b></div>'+
+    '<div>未读消息：<b style="color:var(--red)">'+totalUnread+'</b></div></div>';
+}
+
+/* ---- 工具 ---- */
+const closeModal=m=>$('#'+m).classList.remove('show');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+function download(name,content,type){
+  const blob=new Blob([content],{type:type||'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+}
+function exportTxt(){
+  const C=store.get(CONF.localKey+'.convos',{});
+  let out='起航客服 对话导出 '+fmtT(Date.now())+'\n\n';
+  Object.values(C).forEach(c=>{
+    out+='==== '+(c.name||'游客')+' ====\n';
+    c.msgs.forEach(m=>out+='['+fmtT(m.t)+'] '+(m.from==='kefu'?'客服':'客户')+': '+m.text+'\n');
+    out+='\n';
+  });
+  download('对话导出.txt',out);toast('已导出');
+}
+function exportCsv(){
+  const C=store.get(CONF.localKey+'.convos',{});
+  let out='\uFEFF客户,发送者,时间,内容\n';
+  Object.values(C).forEach(c=>{
+    c.msgs.forEach(m=>{out+='"'+c.name+'","'+(m.from==='kefu'?'客服':'客人')+'","'+fmtT(m.t)+'","'+String(m.text).replace(/"/g,'""')+'"\n';});
+  });
+  download('对话导出.csv',out,'text/csv;charset=utf-8');toast('已导出');
+}
+
+/* ---- 初始化 ---- */
+const savedConf=store.get('kefu_hx_conf',{});
+if(savedConf.kefuName)CONF.kefuName=savedConf.kefuName;
+if(savedConf.kefuAvatar)CONF.kefuAvatar=savedConf.kefuAvatar;
+const avatarData=localStorage.getItem('kefu_hx_avatar_data');
+if(avatarData)CONF.kefuAvatar='kefu_data_avatar';
+// 头像显示辅助
+function avatarSrc(){return CONF.kefuAvatar==='kefu_data_avatar'?(localStorage.getItem('kefu_hx_avatar_data')||''):CONF.kefuAvatar}
+
+showLogin();
+</script>
+</body>
+</html>

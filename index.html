@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>起航客服</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{background:#ededed;display:flex;flex-direction:column;overflow:hidden;}
+
+.header{background:#2e2e30;color:#fff;padding:12px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;min-height:52px;position:relative;}
+.header .title{font-size:17px;font-weight:500;text-align:center;flex:1;}
+.header .side{width:44px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;color:#fff;}
+.header .left-placeholder{width:44px;flex-shrink:0;}
+
+/* 三点菜单 */
+.menu-dots{position:relative;}
+.menu-wrap{display:none;position:absolute;right:6px;top:50px;background:#fff;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.18);min-width:170px;z-index:60;overflow:hidden;}
+.menu-wrap.show{display:block;}
+.menu-wrap a{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-size:15px;color:#333;text-decoration:none;border-bottom:1px solid #f0f0f0;background:#fff;cursor:pointer;}
+.menu-wrap a:last-child{border-bottom:none;}
+.menu-wrap a:active{background:#f5f5f5;}
+
+/* 聊天 */
+.chat-body{flex:1;overflow-y:auto;padding:14px 12px;background:#ededed;}
+.msg{display:flex;margin-bottom:16px;align-items:flex-start;}
+.msg.kefu{flex-direction:row;}
+.msg.mine{flex-direction:row-reverse;}
+.chat-avatar{width:38px;height:38px;border-radius:8px;flex-shrink:0;background:#07c160;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;overflow:hidden;}
+.chat-avatar img{width:100%;height:100%;object-fit:cover;}
+.bubble{max-width:70%;margin:0 8px;display:flex;flex-direction:column;}
+.bubble .text{background:#fff;padding:10px 12px;border-radius:8px;font-size:15px;line-height:1.5;color:#111;word-break:break-word;}
+.msg.mine .bubble .text{background:#95ec69;}
+.bubble .time{font-size:11px;color:#b0b0b0;margin-top:4px;}
+.tip{text-align:center;color:#999;font-size:12px;margin:20px 0;}
+
+/* 输入区 */
+.chat-foot{flex-shrink:0;background:#f7f7f7;border-top:1px solid #ddd;padding:8px 10px;display:flex;align-items:flex-end;gap:8px;}
+.chat-foot input{flex:1;background:#fff;border:none;border-radius:6px;padding:11px 12px;font-size:15px;outline:none;}
+.chat-foot .send-btn{background:#07c160;color:#fff;border:none;border-radius:6px;padding:11px 22px;font-size:15px;cursor:pointer;flex-shrink:0;}
+
+/* 弹窗 */
+.modal-mask{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center;}
+.modal-mask.show{display:flex;}
+.modal{background:#fff;border-radius:10px;width:85%;max-width:320px;overflow:hidden;}
+.modal .modal-title{padding:16px 16px 8px;font-size:16px;color:#111;text-align:center;font-weight:600;}
+.modal .modal-body{padding:8px 16px 20px;font-size:14px;color:#555;text-align:center;line-height:1.7;}
+.modal .modal-btns{display:flex;border-top:1px solid #eee;}
+.modal .modal-btns button{flex:1;padding:13px;border:none;background:#fff;font-size:16px;cursor:pointer;}
+.modal .modal-btns button:last-child{color:#07c160;border-left:1px solid #eee;font-weight:600;}
+#toast{position:fixed;top:60%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:200;display:none;white-space:nowrap;}
+#blockHint{display:none;flex:1;align-items:center;justify-content:center;background:#ededed;color:#888;font-size:15px;padding:40px;text-align:center;line-height:1.8;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="left-placeholder"></div>
+  <div class="title" id="kefuName">起航客服</div>
+  <div class="side menu-dots">
+    <span id="menuBtn">⋮</span>
+    <div class="menu-wrap" id="menu">
+      <a href="#" id="menuAccount">账号与密码 <span>&gt;</span></a>
+    </div>
+  </div>
+</div>
+
+<div id="blockHint">抱歉，你已被限制访问此页面。</div>
+
+<div id="chatArea" style="display:none;flex-direction:column;flex:1;">
+  <div class="chat-body" id="chatBody"></div>
+  <div class="chat-foot">
+    <input id="chatInput" placeholder="输入消息..." autocomplete="off">
+    <button class="send-btn" id="sendBtn">发送</button>
+  </div>
+</div>
+
+<!-- 账号密码弹窗 -->
+<div class="modal-mask" id="modalAccount">
+  <div class="modal">
+    <div class="modal-title">账号与密码</div>
+    <div class="modal-body" id="accountInfo"></div>
+    <div class="modal-btns"><button id="accountClose">复制</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const toast=msg=>{const t=$('#toast');t.textContent=msg;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2200);};
+const p=n=>String(n).padStart(2,'0');
+const fmtT=t=>{const d=new Date(t);return p(d.getHours())+':'+p(d.getMinutes())};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+const escapeHtml=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'"'}[ch]));
+
+/* ===== 客户端配置（部署时改成你的后端地址） ===== */
+const API_BASE='';  // 例如 '' 表示本机测试；部署后填后端地址
+
+/* ===== 设备标识（用于拉黑识别） ===== */
+let deviceId=store.get('kefu_hx_device','');
+if(!deviceId){deviceId='D'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);store.set('kefu_hx_device',deviceId);}
+
+/* ===== 游客账号自动生成 ===== */
+let acc=store.get('kefu_hx_account',null);
+if(!acc){
+  const un='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const pw=Math.random().toString(36).slice(2,8);
+  acc={user:un,pass:pw};
+  store.set('kefu_hx_account',acc);
+}
+
+/* ===== 拉黑检查（本地先拦一道） ===== */
+const blocked=store.get('kefu_hx_blocked_self',false);
+
+/* ===== 消息存储（本地，用于恢复原页面） ===== */
+let myMsgs=store.get('kefu_hx_msgs',[]);
+
+function init(){
+  $('#kefuName').textContent=getKefuName();
+  if(blocked){showBlock();return;}
+  $('#blockHint').style.display='none';
+  $('#chatArea').style.display='flex';
+  renderMsgs();
+  // 尝试接云端（部署后生效）
+  if(API_BASE){syncFromServer();setInterval(syncFromServer,3000);}
+}
+function getKefuName(){
+  const s=localStorage.getItem('kefu_hx_kefuname');
+  return s||'起航客服';
+}
+
+/* ===== 渲染消息 ===== */
+function renderMsgs(){
+  const body=$('#chatBody');body.innerHTML='';
+  if(myMsgs.length===0){
+    body.innerHTML='<div class="tip">你好，欢迎来到'+escapeHtml(getKefuName())+'，有什么可以帮到你</div>';
+  }
+  myMsgs.forEach(m=>{
+    const isMine=m.from!=='kefu';
+    const row=document.createElement('div');row.className='msg'+(isMine?' mine':' kefu');
+    const av=document.createElement('div');av.className='chat-avatar';
+    if(!isMine){av.textContent=getKefuName()[0];}
+    else av.textContent='我';
+    const b=document.createElement('div');b.className='bubble';
+    const txt=document.createElement('div');txt.className='text';txt.textContent=m.text;
+    const time=document.createElement('div');time.className='time';time.textContent=fmtT(m.t);
+    b.appendChild(txt);b.appendChild(time);
+    row.appendChild(av);row.appendChild(b);
+    body.appendChild(row);
+  });
+  body.scrollTop=body.scrollHeight;
+}
+
+/* ===== 发送 ===== */
+$('#sendBtn').onclick=send;
+$('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function send(){
+  const input=$('#chatInput');const text=input.value.trim();
+  if(!text)return;
+  const msg={from:'me',text,t:Date.now(),deviceId};
+  myMsgs.push(msg);store.set('kefu_hx_msgs',myMsgs);
+  input.value='';renderMsgs();
+  // 部署后：把消息发给后端
+  if(API_BASE)pushToServer(text);
+}
+
+/* ===== 云端同步（部署后用） ===== */
+async function pushToServer(text){
+  try{
+    await fetch(API_BASE+'/api/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,user:acc.user,text})});
+  }catch(e){}
+}
+async function syncFromServer(){
+  try{
+    const r=await fetch(API_BASE+'/api/messages?deviceId='+encodeURIComponent(deviceId));
+    const data=await r.json();
+    if(data&&data.kefuName)$('#kefuName').textContent=data.kefuName;
+  }catch(e){}
+}
+
+/* ===== 菜单 ===== */
+$('#menuBtn').onclick=e=>{e.stopPropagation();$('#menu').classList.toggle('show')};
+document.addEventListener('click',e=>{if(!e.target.closest('.menu-dots'))$('#menu').classList.remove('show')});
+$('#menuAccount').onclick=e=>{
+  e.preventDefault();$('#menu').classList.remove('show');
+  $('#accountInfo').innerHTML='账号<br><b style="font-size:18px;color:#333;letter-spacing:1px;">'+acc.user+'</b>';
+  $('#modalAccount').classList.add('show');
+};
+$('#accountClose').onclick=()=>{
+  const info=(acc.user+'  '+acc.pass);
+  if(navigator.clipboard){navigator.clipboard.writeText(info).catch(()=>{});}
+  $('#modalAccount').classList.remove('show');toast('已复制');
+};
+
+/* ===== 被拉黑提示 ===== */
+function showBlock(){
+  $('#chatArea').style.display='none';
+  $('#blockHint').style.display='flex';
+}
+
+/* ===== 启动 ===== */
+init();
+</script>
+</body>
+</html>
